@@ -1,49 +1,57 @@
 const Task = require("../models/Task");
+const asyncHandler = require("../utils/asyncHandler");
+const analyticsService = require("../services/taskAnalyticsService");
 
-// GET DASHBOARD SUMMARY
-const getDashboard = async (req, res) => {
-  try {
-    const userId = req.user.id;
 
-    const tasks = await Task.find({ user: userId });
 
-    const totalTasks = tasks.length;
-    const completedTasks = tasks.filter(
-      (t) => t.status === "completed"
-    ).length;
+console.log("Loaded from:", require.resolve("../services/taskAnalyticsService"));
+console.log("Exports:", Object.keys(analyticsService));
 
-    const pendingTasks = tasks.filter(
-      (t) => t.status === "pending"
-    ).length;
 
-    const inProgressTasks = tasks.filter(
-      (t) => t.status === "in-progress"
-    ).length;
 
-    // Productivity calculation
-    const completionRate =
-      totalTasks === 0
-        ? 0
-        : Math.round((completedTasks / totalTasks) * 100);
+const getDashboard = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
 
-    res.json({
-      success: true,
-      dashboard: {
-        totalTasks,
-        completedTasks,
-        pendingTasks,
-        inProgressTasks,
-        completionRate,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: "Error fetching dashboard data",
-    });
-  }
-};
+  const [
+    todayTasks,
+    streak,
+    weekly,
+    heatmap,
+    velocity,
+    allTasks,
+  ] = await Promise.all([
+    analyticsService.fetchTodayTasks(userId),
+    analyticsService.calculateStreak(userId),
+    analyticsService.fetchWeeklyStats(userId),
+    analyticsService.fetchHeatmap(userId),
+    analyticsService.calculateVelocity(userId),
+    Task.find({ user: userId }),
+  ]);
 
-module.exports = {
-  getDashboard,
-};
+  const taskAnalysis =
+    analyticsService.calculateTaskAnalytics(allTasks);
+
+  const completedToday = todayTasks.filter(
+    (t) => t.status === "completed"
+  ).length;
+
+  const productivityScore = Math.min(
+    100,
+    streak * 5 + completedToday * 10 + velocity * 3
+  );
+
+  res.json({
+    success: true,
+    dashboard: {
+      todayTasks,
+      streak,
+      weekly,
+      heatmap,
+      velocity,
+      productivityScore,
+      taskAnalysis,
+    },
+  });
+});
+
+module.exports = { getDashboard };

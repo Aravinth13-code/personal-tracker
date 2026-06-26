@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import API from "../api/axios";
+import WeeklyChart from "../components/WeeklyChart";
+import Heatmap from "../components/Heatmap";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [gameData, setGameData] = useState(null);
+  const taskAnalysis = data?.taskAnalysis || {};
 
+  // 📊 Dashboard data
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -13,176 +16,277 @@ export default function Dashboard() {
         setData(res.data.dashboard);
       } catch (err) {
         console.log(err);
-      } finally {
-        setLoading(false);
       }
     };
 
     fetchData();
   }, []);
 
-  if (loading) return <p style={styles.loading}>Loading analytics...</p>;
+  // 🎮 Gamification data
+  useEffect(() => {
+    const fetchGame = async () => {
+      try {
+        const res = await API.get("/gamification");
+        setGameData(res.data);
+      } catch (err) {
+        console.log(err);
+      }
+    };
 
-  if (!data) return <p style={styles.error}>No data found</p>;
+    fetchGame();
+  }, []);
 
-  const progress = data.completionRate;
+  const formatWeeklyData = (weekly) => {
+    if (!weekly) return [];
+
+    return Object.entries(weekly).map(([date, value]) => {
+      const d = new Date(date);
+
+      return {
+        day: d.toLocaleDateString("en-US", { weekday: "short" }),
+        completed: value.completed,
+        total: value.total,
+      };
+    });
+  };
+
+  if (!data) return <p>Loading...</p>;
 
   return (
-    <div style={styles.container}>
-      {/* HEADER */}
-      <div style={styles.header}>
-        <div>
-          <h1 style={styles.title}>Analytics Dashboard</h1>
-          <p style={styles.subtitle}>
-            Track your productivity in real time
-          </p>
-        </div>
+    <div>
+      <h1>📊 Dashboard</h1>
 
-        <Link to="/tasks">
-          <button style={styles.button}>Go to Tasks</button>
-        </Link>
+      {/* KPI CARDS */}
+      <div style={{ display: "flex", gap: "15px", marginTop: 20 }}>
+        <Card title="🔥 Streak" value={data.streak} />
+        <Card title="⚡ Velocity" value={data.velocity} />
+        <Card title="📊 Score" value={data.productivityScore} />
       </div>
 
-      {/* METRICS GRID */}
-      <div style={styles.grid}>
-        <div style={styles.card}>
-          <h3>Total Tasks</h3>
-          <p style={styles.value}>{data.totalTasks}</p>
-        </div>
+      {/* 📊 TASK ANALYSIS PANEL */}
+{taskAnalysis && (
+  <div style={analysisBox}>
+    <h2>📊 Task Analysis</h2>
 
-        <div style={styles.card}>
-          <h3>Completed</h3>
-          <p style={styles.value}>{data.completedTasks}</p>
-        </div>
-
-        <div style={styles.card}>
-          <h3>Pending</h3>
-          <p style={styles.value}>{data.pendingTasks}</p>
-        </div>
-
-        <div style={styles.card}>
-          <h3>In Progress</h3>
-          <p style={styles.value}>{data.inProgressTasks || 0}</p>
-        </div>
-      </div>
-
-      {/* PROGRESS SECTION */}
-      <div style={styles.progressCard}>
+    {/* TOP METRICS */}
+    <div style={{ display: "flex", gap: "15px" }}>
+      <div style={miniCard}>
         <h3>Completion Rate</h3>
+        <h2>{taskAnalysis.completionRate || 0}%</h2>
+      </div>
 
-        <div style={styles.progressBar}>
-          <div
-            style={{
-              ...styles.progressFill,
-              width: `${progress}%`,
-            }}
-          />
+      <div style={miniCard}>
+        <h3>Total Tasks</h3>
+        <h2>{taskAnalysis.total || 0}</h2>
+      </div>
+
+      <div style={miniCard}>
+        <h3>Completed</h3>
+        <h2>{taskAnalysis.completed || 0}</h2>
+      </div>
+    </div>
+
+    {/* STATUS BREAKDOWN */}
+    <div style={{ marginTop: 15 }}>
+      <h3>Status Breakdown</h3>
+
+      <div style={barContainer}>
+        <div style={barItem}>
+          <span>Pending</span>
+          <div style={bar}>
+            <div
+              style={{
+                ...barFill,
+                width: `${taskAnalysis.pendingRate || 0}%`,
+                background: "#f59e0b",
+              }}
+            />
+          </div>
         </div>
 
-        <p style={styles.percent}>{progress}% completed</p>
+        <div style={barItem}>
+          <span>Completed</span>
+          <div style={bar}>
+            <div
+              style={{
+                ...barFill,
+                width: `${taskAnalysis.completedRate || 0}%`,
+                background: "#22c55e",
+              }}
+            />
+          </div>
+        </div>
       </div>
+    </div>
 
-      {/* QUICK ACTIONS */}
-      <div style={styles.actions}>
-        <Link to="/tasks">
-          <button style={styles.actionBtn}>View Tasks</button>
-        </Link>
-      </div>
+    {/* INSIGHT MESSAGE */}
+    <div style={insightBox}>
+      {taskAnalysis.completionRate >= 70 ? (
+        <p>🔥 Excellent productivity! Keep it up.</p>
+      ) : taskAnalysis.completionRate >= 40 ? (
+        <p>⚡ متوسط performance. Try reducing task load.</p>
+      ) : (
+        <p>⚠️ Low productivity detected. Focus on smaller tasks.</p>
+      )}
+    </div>
+  </div>
+)}
+
+      {/* 🎮 GAMIFICATION PANEL */}
+      {gameData && (
+        <div style={gameBox}>
+          <h2>🎮 Progress</h2>
+
+          <div style={{ display: "flex", gap: "15px" }}>
+            <div style={card}>
+              <h3>Level</h3>
+              <h2>{gameData.level}</h2>
+            </div>
+
+            <div style={card}>
+              <h3>Total XP</h3>
+              <h2>{gameData.totalXP}</h2>
+            </div>
+
+            <div style={card}>
+              <h3>🔥 Streak</h3>
+              <h2>{gameData.streak}</h2>
+            </div>
+          </div>
+
+          <div style={{ marginTop: "15px" }}>
+            <h3>🏅 Badges</h3>
+
+            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+              {gameData.badges.length === 0 ? (
+                <p>No badges yet</p>
+              ) : (
+                gameData.badges.map((b, i) => (
+                  <span key={i} style={badge}>
+                    {b}
+                  </span>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 📅 TODAY TASKS */}
+      <Section title="📅 Today Tasks">
+        {data.todayTasks.length === 0 ? (
+          <p>No tasks today</p>
+        ) : (
+          data.todayTasks.map((t) => (
+            <div key={t._id} style={taskStyle}>
+              {t.title}
+            </div>
+          ))
+        )}
+      </Section>
+
+      {/* 📊 WEEKLY CHART */}
+      <WeeklyChart data={formatWeeklyData(data.weekly)} />
+
+      {/* 📈 HEATMAP */}
+      <Heatmap data={data.heatmap} />
+    </div>
+  );
+}
+
+/* COMPONENTS */
+function Card({ title, value }) {
+  return (
+    <div style={card}>
+      <h3>{title}</h3>
+      <h2>{value}</h2>
+    </div>
+  );
+}
+
+function Section({ title, children }) {
+  return (
+    <div style={{ marginTop: 30 }}>
+      <h2>{title}</h2>
+      <div>{children}</div>
     </div>
   );
 }
 
 /* STYLES */
-const styles = {
-  container: {
-    padding: "30px",
-    maxWidth: "1000px",
-    margin: "auto",
-    fontFamily: "Arial",
-  },
+const gameBox = {
+  marginTop: "25px",
+  background: "#fff",
+  padding: "20px",
+  borderRadius: "12px",
+  boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
+};
 
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "30px",
-  },
+const card = {
+  flex: 1,
+  background: "#f8f8f8",
+  padding: "15px",
+  borderRadius: "10px",
+  textAlign: "center",
+};
 
-  title: {
-    margin: 0,
-  },
+const badge = {
+  background: "#111827",
+  color: "#fff",
+  padding: "6px 10px",
+  borderRadius: "20px",
+  fontSize: "12px",
+};
 
-  subtitle: {
-    color: "#666",
-    marginTop: "5px",
-  },
+const taskStyle = {
+  background: "#fff",
+  padding: "10px",
+  marginTop: "10px",
+  borderRadius: "8px",
+};
 
-  button: {
-    padding: "10px 15px",
-    cursor: "pointer",
-  },
 
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(4, 1fr)",
-    gap: "15px",
-  },
+const analysisBox = {
+  marginTop: "25px",
+  background: "#fff",
+  padding: "20px",
+  borderRadius: "12px",
+  boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
+};
 
-  card: {
-    padding: "20px",
-    border: "1px solid #ddd",
-    borderRadius: "12px",
-    background: "#fafafa",
-  },
+const miniCard = {
+  flex: 1,
+  background: "#f9fafb",
+  padding: "12px",
+  borderRadius: "10px",
+  textAlign: "center",
+};
 
-  value: {
-    fontSize: "24px",
-    fontWeight: "bold",
-  },
+const barContainer = {
+  marginTop: "10px",
+};
 
-  progressCard: {
-    marginTop: "30px",
-    padding: "20px",
-    border: "1px solid #ddd",
-    borderRadius: "12px",
-    background: "#fff",
-  },
+const barItem = {
+  marginBottom: "10px",
+};
 
-  progressBar: {
-    height: "10px",
-    background: "#eee",
-    borderRadius: "5px",
-    overflow: "hidden",
-    marginTop: "10px",
-  },
+const bar = {
+  width: "100%",
+  height: "10px",
+  background: "#e5e7eb",
+  borderRadius: "10px",
+  overflow: "hidden",
+  marginTop: "5px",
+};
 
-  progressFill: {
-    height: "100%",
-    background: "green",
-    transition: "width 0.3s",
-  },
+const barFill = {
+  height: "100%",
+  borderRadius: "10px",
+};
 
-  percent: {
-    marginTop: "10px",
-  },
-
-  actions: {
-    marginTop: "30px",
-  },
-
-  actionBtn: {
-    padding: "10px 15px",
-    cursor: "pointer",
-  },
-
-  loading: {
-    textAlign: "center",
-    marginTop: "50px",
-  },
-
-  error: {
-    color: "red",
-    textAlign: "center",
-    marginTop: "50px",
-  },
+const insightBox = {
+  marginTop: "15px",
+  padding: "10px",
+  background: "#f3f4f6",
+  borderRadius: "10px",
 };
