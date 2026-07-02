@@ -2,6 +2,9 @@ const mongoose = require("mongoose");
 
 const dailyReportSchema = new mongoose.Schema(
   {
+    // ==========================
+    // USER
+    // ==========================
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -13,9 +16,11 @@ const dailyReportSchema = new mongoose.Schema(
       required: true,
     },
 
-    // 🕒 Routine tracking
+    // ==========================
+    // 🌅 SLEEP
+    // ==========================
     wakeUpTime: {
-      type: String, // "07:30"
+      type: String,
       default: null,
     },
 
@@ -24,33 +29,19 @@ const dailyReportSchema = new mongoose.Schema(
       default: null,
     },
 
-    // 📱 Digital behavior
-    screenTimeMinutes: {
-      type: Number,
+    sleepDuration: {
+      type: Number, // hours
       default: 0,
     },
 
-    // 🏃 Physical activity
-    physicalActivity: {
-      gym: {
-        type: Boolean,
-        default: false,
-      },
-      walkingMinutes: {
-        type: Number,
-        default: 0,
-      },
-      runningMinutes: {
-        type: Number,
-        default: 0,
-      },
-      cardioMinutes: {
-        type: Number,
-        default: 0,
-      },
+    // ==========================
+    // 💪 HEALTH
+    // ==========================
+    waterIntake: {
+      type: Number, // litres
+      default: 0,
     },
 
-    // 🍽️ Lifestyle
     foodScore: {
       type: Number,
       min: 0,
@@ -58,26 +49,105 @@ const dailyReportSchema = new mongoose.Schema(
       default: 0,
     },
 
-    mood: {
-      type: Number, // 1 - 10
-      default: 5,
+    calories: {
+      type: Number,
+      default: 0,
     },
 
-    // 📊 Productivity
+    steps: {
+      type: Number,
+      default: 0,
+    },
+
+    physicalActivity: {
+      gym: {
+        type: Boolean,
+        default: false,
+      },
+
+      walkingMinutes: {
+        type: Number,
+        default: 0,
+      },
+
+      runningMinutes: {
+        type: Number,
+        default: 0,
+      },
+
+      cardioMinutes: {
+        type: Number,
+        default: 0,
+      },
+    },
+
+    // ==========================
+    // 💻 PRODUCTIVITY
+    // ==========================
+    screenTimeMinutes: {
+      type: Number,
+      default: 0,
+    },
+
+    focusMinutes: {
+      type: Number,
+      default: 0,
+    },
+
+    deepWorkSessions: {
+      type: Number,
+      default: 0,
+    },
+
+    // ==========================
+    // 📋 TASKS
+    // ==========================
     tasksCompleted: {
       type: Number,
       default: 0,
     },
 
-    // 🧠 computed field (we will calculate later)
-    dailyScore: {
+    tasksPlanned: {
       type: Number,
       default: 0,
+    },
+
+    // ==========================
+    // 😊 REFLECTION
+    // ==========================
+    mood: {
+      type: Number,
+      min: 1,
+      max: 10,
+      default: 5,
+    },
+
+    gratitude: {
+      type: String,
+      default: "",
     },
 
     notes: {
       type: String,
       default: "",
+    },
+
+    // ==========================
+    // 🤖 AI
+    // ==========================
+    dailyScore: {
+      type: Number,
+      default: 0,
+    },
+
+    aiInsight: {
+      type: String,
+      default: "",
+    },
+
+    achievements: {
+      type: [String],
+      default: [],
     },
   },
   {
@@ -85,7 +155,6 @@ const dailyReportSchema = new mongoose.Schema(
   }
 );
 
-// 🔥 IMPORTANT INDEXES (performance + analytics)
 dailyReportSchema.index({ user: 1, date: 1 });
 
 module.exports = mongoose.model("DailyReport", dailyReportSchema);

@@ -8,6 +8,7 @@ const authRoutes = require("./routes/authRoutes");
 const taskRoutes = require("./routes/taskRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const analyticsRoutes = require("./routes/analyticsRoutes");
+const timelineRoutes = require("./routes/timelineRoutes");
 const errorHandler = require("./middleware/errorMiddleware");
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -35,6 +36,7 @@ app.use("/api/v1/tasks", taskRoutes);
 app.use("/api/v1/dashboard", dashboardRoutes);
 app.use("/api/v1/analytics", analyticsRoutes);
 app.use("/api/v1/daily", require("./routes/dailyReportRoutes"));
+app.use("/api/v1/timeline", timelineRoutes);
 app.use("/api/v1/insights", require("./routes/insightRoutes"));
 app.use("/api/v1/gamification", require("./routes/gamificationRoutes"));
 app.use(helmet());
