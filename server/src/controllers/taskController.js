@@ -1,5 +1,6 @@
 const asyncHandler = require("../utils/asyncHandler");
 const taskService = require("../services/taskService");
+const timelineService = require("../services/timelineService");
 
 // CREATE
 const createTask = asyncHandler(async (req, res) => {
@@ -57,6 +58,12 @@ const completeTask = asyncHandler(async (req, res) => {
       status: "completed",
       completedAt: new Date(),
     }
+  );
+
+  // Automatically create timeline event
+  await timelineService.logTaskCompleted(
+    req.user.id,
+    task
   );
 
   res.json({

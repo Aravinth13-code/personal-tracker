@@ -13,6 +13,11 @@ const timelineEventSchema = new mongoose.Schema(
       required: true,
     },
 
+  dayKey: {
+  type: String,
+  required: true,
+},
+
     time: {
       type: String,
       required: true,
@@ -55,6 +60,16 @@ const timelineEventSchema = new mongoose.Schema(
   }
 );
 
-timelineEventSchema.index({ user: 1, date: 1 });
+timelineEventSchema.index(
+  { user: 1, dayKey: 1, type: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      type: {
+        $in: ["wake_up", "sleep"],
+      },
+    },
+  }
+);
 
 module.exports = mongoose.model("TimelineEvent", timelineEventSchema);

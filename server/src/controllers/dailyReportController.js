@@ -1,5 +1,8 @@
 const DailyReport = require("../models/DailyReport");
+const Task = require("../models/Task");
 const { calculateDailyScore } = require("../services/scoreService");
+const timelineService = require("../services/timelineService");
+const streakService = require("../services/streakService");
 
 // 📅 CREATE / UPDATE TODAY REPORT (UPSERT)
 const upsertTodayReport = async (req, res) => {
@@ -10,6 +13,26 @@ const upsertTodayReport = async (req, res) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
+    const tomorrow = new Date(today);
+tomorrow.setDate(today.getDate() + 1);
+
+const totalTasks = await Task.countDocuments({
+  user: userId,
+  createdAt: {
+    $gte: today,
+    $lt: tomorrow,
+  },
+});
+
+const completedTasks = await Task.countDocuments({
+  user: userId,
+  status: "completed",
+  completedAt: {
+    $gte: today,
+    $lt: tomorrow,
+  },
+});
+
     const {
       wakeUpTime,
       sleepTime,
@@ -18,20 +41,21 @@ const upsertTodayReport = async (req, res) => {
       foodScore,
       mood,
       notes,
-      tasksCompleted,
     } = req.body;
 
     // 🧠 STEP 1: build clean object
     const reportData = {
-      wakeUpTime,
-      sleepTime,
-      screenTimeMinutes,
-      physicalActivity,
-      foodScore,
-      mood,
-      notes,
-      tasksCompleted,
-    };
+  wakeUpTime,
+  sleepTime,
+  screenTimeMinutes,
+  physicalActivity,
+  foodScore,
+  mood,
+  notes,
+
+  tasksCompleted: completedTasks,
+  tasksPlanned: totalTasks,
+};
 
     // 🧠 STEP 2: calculate score BEFORE saving
     const dailyScore = calculateDailyScore(reportData);
@@ -54,17 +78,33 @@ const upsertTodayReport = async (req, res) => {
       }
     );
 
+    // Update daily report streak
+await streakService.updateStreak(
+  userId,
+  "daily_report"
+);
+
+// Automatically log wake-up event
+if (wakeUpTime) {
+  await timelineService.logWakeUp(
+    userId,
+    wakeUpTime
+  );
+}
+
     res.json({
       success: true,
       report,
     });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      success: false,
-      message: "Error saving daily report",
-    });
-  }
+  console.error("DAILY REPORT ERROR:");
+  console.error(err);
+
+  res.status(500).json({
+    success: false,
+    message: err.message,
+  });
+}
 };
 
 const getTodayReport = async (req, res) => {

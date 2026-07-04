@@ -1,12 +1,7 @@
 const TimelineEvent = require("../models/TimelineEvent");
+const streakService = require("./streakService");
 
-// Create Event
-const createEvent = async (userId, eventData) => {
-  return await TimelineEvent.create({
-    user: userId,
-    ...eventData,
-  });
-};
+
 
 // Get Today's Timeline
 const getTodayTimeline = async (userId) => {
@@ -40,21 +35,27 @@ const getTimelineHistory = async (userId) => {
 
 // Automatically log completed task
 const logTaskCompleted = async (userId, task) => {
-  const { date, time } = getCurrentDateTime();
+  console.log("TASK COMPLETION EVENT");
 
-  return await createEvent(userId, {
-    date,
-    time,
-
+  const event = await recordEvent(userId, {
     type: "task_completed",
-
     title: `Completed "${task.title}"`,
-
     description: task.description || "",
-
     icon: "✅",
   });
+
+  console.log("Before updateStreak");
+
+  const streak = await streakService.updateStreak(
+    userId,
+    "task_completion"
+  );
+
+  console.log("After updateStreak:", streak);
+
+  return event;
 };
+
 
 // Current Date & Time Helper
 const getCurrentDateTime = () => {
@@ -72,9 +73,100 @@ const getCurrentDateTime = () => {
   return { date, time };
 };
 
+// Generic Timeline Event Engine
+const recordEvent = async (userId, event) => {
+  // Get today's date and current time
+  const { date, time: currentTime } = getCurrentDateTime();
+
+  // Use provided time or current time
+  const eventTime = event.time || currentTime;
+
+  const eventData = {
+    user: userId,
+    date,
+    time: eventTime,
+    type: event.type,
+    title: event.title,
+    description: event.description || "",
+    icon: event.icon || "",
+  };
+
+  // Events that should exist only once per day
+  if (event.uniquePerDay) {
+    return await upsertEvent(
+      userId,
+      date,
+      event.type,
+      eventData
+    );
+  }
+
+  // Events that can happen multiple times per day
+  return await createEvent(userId, eventData);
+};
+
+// Day Key Helper
+const getDayKey = (date = new Date()) => {
+  return date.toISOString().split("T")[0];
+};
+
+// Create Event
+const createEvent = async (userId, eventData) => {
+  return await TimelineEvent.create({
+    user: userId,
+    dayKey: getDayKey(eventData.date),
+    ...eventData,
+  });
+};
+
+const upsertEvent = async (userId, date, type, eventData) => {
+  const dayKey = getDayKey(date);
+
+  return await TimelineEvent.findOneAndUpdate(
+    {
+      user: userId,
+      dayKey,
+      type,
+    },
+    {
+      $set: {
+        ...eventData,
+        dayKey,
+      },
+    },
+    {
+      new: true,
+      upsert: true,
+    }
+  );
+};
+
+// WakeUp Event
+const logWakeUp = async (userId, wakeUpTime) => {
+  const event = await recordEvent(userId, {
+    uniquePerDay: true,
+    time: wakeUpTime,
+    type: "wake_up",
+    title: "Woke Up",
+    description: "Started the day",
+    icon: "🌅",
+  });
+
+  await streakService.updateStreak(
+    userId,
+    "wake_up"
+  );
+
+  return event;
+};
+
+  
+
 module.exports = {
   createEvent,
+  recordEvent,
   getTodayTimeline,
   getTimelineHistory,
   logTaskCompleted,
+  logWakeUp,
 };
