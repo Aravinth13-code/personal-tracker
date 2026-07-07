@@ -109,6 +109,40 @@ const checkEarlyBird = async (userId, wakeUpTime) => {
   }
 };
 
+const streakService = require("./streakService");
+
+const checkReportStreak = async (userId) => {
+  const streak = await streakService.getStreak(
+    userId,
+    "daily_report"
+  );
+
+  if (!streak) return;
+
+  if (streak.currentStreak >= 7) {
+    await unlockAchievement(
+      userId,
+      ACHIEVEMENTS.REPORT_STREAK_7
+    );
+  }
+};
+
+const checkTaskStreak = async (userId) => {
+  const streak = await streakService.getStreak(
+    userId,
+    "task_completion"
+  );
+
+  if (!streak) return;
+
+  if (streak.currentStreak >= 7) {
+    await unlockAchievement(
+      userId,
+      ACHIEVEMENTS.TASK_STREAK_7
+    );
+  }
+};
+
 module.exports = {
   unlockAchievement,
   hasAchievement,
@@ -117,4 +151,7 @@ module.exports = {
   checkFirstReport,
   checkTaskMaster10,
   checkEarlyBird,
+  checkReportStreak,
+
+  checkTaskStreak,
 };

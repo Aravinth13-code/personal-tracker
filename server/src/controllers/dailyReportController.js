@@ -79,13 +79,19 @@ const completedTasks = await Task.countDocuments({
       }
     );
 
-    await achievementService.checkFirstReport(userId);
-
     // Update daily report streak
 await streakService.updateStreak(
   userId,
   "daily_report"
 );
+
+    await achievementService.checkFirstReport(userId);
+
+    await achievementService.checkReportStreak(
+  userId
+);
+
+    
 
 // Automatically log wake-up event
 if (wakeUpTime) {

@@ -49,6 +49,9 @@ const logTaskCompleted = async (userId, task) => {
     "task_completion"
   );
 
+  await achievementService.checkTaskStreak(
+  userId
+);
   // Check achievements
   await achievementService.checkFirstTask(userId);
   await achievementService.checkTaskMaster10(userId);
