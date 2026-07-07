@@ -3,6 +3,7 @@ const Task = require("../models/Task");
 const { calculateDailyScore } = require("../services/scoreService");
 const timelineService = require("../services/timelineService");
 const streakService = require("../services/streakService");
+const achievementService = require("../services/achievementService");
 
 // 📅 CREATE / UPDATE TODAY REPORT (UPSERT)
 const upsertTodayReport = async (req, res) => {
@@ -77,6 +78,8 @@ const completedTasks = await Task.countDocuments({
         upsert: true,
       }
     );
+
+    await achievementService.checkFirstReport(userId);
 
     // Update daily report streak
 await streakService.updateStreak(

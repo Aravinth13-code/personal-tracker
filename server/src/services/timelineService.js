@@ -1,5 +1,6 @@
 const TimelineEvent = require("../models/TimelineEvent");
 const streakService = require("./streakService");
+const achievementService = require("./achievementService");
 
 
 
@@ -35,8 +36,6 @@ const getTimelineHistory = async (userId) => {
 
 // Automatically log completed task
 const logTaskCompleted = async (userId, task) => {
-  console.log("TASK COMPLETION EVENT");
-
   const event = await recordEvent(userId, {
     type: "task_completed",
     title: `Completed "${task.title}"`,
@@ -44,18 +43,18 @@ const logTaskCompleted = async (userId, task) => {
     icon: "✅",
   });
 
-  console.log("Before updateStreak");
-
-  const streak = await streakService.updateStreak(
+  // Update streak
+  await streakService.updateStreak(
     userId,
     "task_completion"
   );
 
-  console.log("After updateStreak:", streak);
+  // Check achievements
+  await achievementService.checkFirstTask(userId);
+  await achievementService.checkTaskMaster10(userId);
 
   return event;
 };
-
 
 // Current Date & Time Helper
 const getCurrentDateTime = () => {
@@ -155,6 +154,11 @@ const logWakeUp = async (userId, wakeUpTime) => {
   await streakService.updateStreak(
     userId,
     "wake_up"
+  );
+
+  await achievementService.checkEarlyBird(
+    userId,
+    wakeUpTime
   );
 
   return event;
