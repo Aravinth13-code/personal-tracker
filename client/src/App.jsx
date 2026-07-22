@@ -1,27 +1,25 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Tasks from "./pages/Tasks";
-import Dashboard from "./pages/Dashboard";
+import Login from "./features/auth/Login";
+import Register from "./features/auth/Register";
+import Tasks from "./features/tasks/Tasks";
+import Dashboard from "./components/dashboard/Dashboard";
 
-import ProtectedRoute from "./components/ProtectedRoute";
-import Layout from "./components/Layout";
+import ProtectedRoute from "./routes/ProtectedRoute";
 
-export default function App() {
+function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Login />} />
+        <Route path="/login" element={<Login />} />
+
         <Route path="/register" element={<Register />} />
 
         <Route
           path="/dashboard"
           element={
             <ProtectedRoute>
-              <Layout>
-                <Dashboard />
-              </Layout>
+              <Dashboard />
             </ProtectedRoute>
           }
         />
@@ -30,9 +28,7 @@ export default function App() {
           path="/tasks"
           element={
             <ProtectedRoute>
-              <Layout>
-                <Tasks />
-              </Layout>
+              <Tasks />
             </ProtectedRoute>
           }
         />
@@ -40,3 +36,5 @@ export default function App() {
     </BrowserRouter>
   );
 }
+
+export default App;

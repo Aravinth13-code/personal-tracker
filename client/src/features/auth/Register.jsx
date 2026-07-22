@@ -1,5 +1,5 @@
 import { useState } from "react";
-import API from "../api/axios";
+import API from "../../api/axios";
 
 export default function Register() {
   const [name, setName] = useState("");

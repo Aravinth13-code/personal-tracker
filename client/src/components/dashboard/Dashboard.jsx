@@ -1,12 +1,24 @@
 import { useEffect, useState } from "react";
-import API from "../api/axios";
-import WeeklyChart from "../components/WeeklyChart";
-import Heatmap from "../components/Heatmap";
+
+import API from "../../api/axios";
+import WeeklyChart from "../../features/analytics/WeeklyChart";
+import Heatmap from "../../features/analytics/Heatmap";
+import DashboardHero from "./DashboardHero";
+import MissionCard from "./MissionCard";
+import StatCard from "../ui/stat-card";
+import {
+  Flame,
+  Zap,
+  Activity,
+} from "lucide-react";
 
 export default function Dashboard() {
   const [data, setData] = useState(null);
   const [gameData, setGameData] = useState(null);
+  
   const taskAnalysis = data?.taskAnalysis || {};
+const badges = gameData?.badges || [];
+const todayTasks = data?.todayTasks || [];
 
   // 📊 Dashboard data
   useEffect(() => {
@@ -53,15 +65,38 @@ export default function Dashboard() {
   if (!data) return <p>Loading...</p>;
 
   return (
-    <div>
-      <h1>📊 Dashboard</h1>
+  <div className="space-y-8">
+    {/* PREMIUM DASHBOARD HERO */}
+    <DashboardHero />
 
-      {/* KPI CARDS */}
-      <div style={{ display: "flex", gap: "15px", marginTop: 20 }}>
-        <Card title="🔥 Streak" value={data.streak} />
-        <Card title="⚡ Velocity" value={data.velocity} />
-        <Card title="📊 Score" value={data.productivityScore} />
-      </div>
+    {/* TODAY'S MISSION */}
+    <MissionCard />
+
+    
+
+    {/* KPI CARDS */}
+      <div className="grid gap-4 md:grid-cols-3">
+  <StatCard
+    label="Current Streak"
+    value={`${data.streak || 0} days`}
+    description="Keep your momentum going"
+    icon={Flame}
+  />
+
+  <StatCard
+    label="Task Velocity"
+    value={data.velocity || 0}
+    description="Your current execution pace"
+    icon={Zap}
+  />
+
+  <StatCard
+    label="Productivity Score"
+    value={`${data.productivityScore || 0}%`}
+    description="Based on your recent activity"
+    icon={Activity}
+  />
+</div>
 
       {/* 📊 TASK ANALYSIS PANEL */}
 {taskAnalysis && (
@@ -158,15 +193,15 @@ export default function Dashboard() {
             <h3>🏅 Badges</h3>
 
             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              {gameData.badges.length === 0 ? (
-                <p>No badges yet</p>
-              ) : (
-                gameData.badges.map((b, i) => (
-                  <span key={i} style={badge}>
-                    {b}
-                  </span>
-                ))
-              )}
+              {badges.length === 0 ? (
+  <p>No badges yet</p>
+) : (
+  badges.map((b, i) => (
+    <span key={i} style={badge}>
+      {b}
+    </span>
+  ))
+)}
             </div>
           </div>
         </div>
@@ -174,15 +209,15 @@ export default function Dashboard() {
 
       {/* 📅 TODAY TASKS */}
       <Section title="📅 Today Tasks">
-        {data.todayTasks.length === 0 ? (
-          <p>No tasks today</p>
-        ) : (
-          data.todayTasks.map((t) => (
-            <div key={t._id} style={taskStyle}>
-              {t.title}
-            </div>
-          ))
-        )}
+        {todayTasks.length === 0 ? (
+  <p>No tasks today</p>
+) : (
+  todayTasks.map((t) => (
+    <div key={t._id} style={taskStyle}>
+      {t.title}
+    </div>
+  ))
+)}
       </Section>
 
       {/* 📊 WEEKLY CHART */}

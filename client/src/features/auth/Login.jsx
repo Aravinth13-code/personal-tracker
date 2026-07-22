@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import API from "../api/axios";
+import API from "../../api/axios";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -10,7 +10,9 @@ export default function Login() {
 
   const navigate = useNavigate();
 
-  const handleLogin = async () => {
+  const handleLogin = async (e) => {
+    e.preventDefault();
+
     setLoading(true);
     setError("");
 
@@ -37,32 +39,39 @@ export default function Login() {
       <h2>Login</h2>
 
       {error && (
-        <p style={{ color: "red" }}>{error}</p>
+        <p style={{ color: "red" }}>
+          {error}
+        </p>
       )}
 
-      <input
-        placeholder="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
+      <form onSubmit={handleLogin}>
+        <input
+          placeholder="email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
 
-      <input
-        placeholder="password"
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
+        <input
+          placeholder="password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
-      <button
-        onClick={handleLogin}
-        disabled={loading}
-      >
-        {loading ? "Logging in..." : "Login"}
-      </button>
+        <button
+          type="submit"
+          disabled={loading}
+        >
+          {loading ? "Logging in..." : "Login"}
+        </button>
+      </form>
 
       <p>
         Don't have an account?{" "}
-        <Link to="/register">Register</Link>
+        <Link to="/register">
+          Register
+        </Link>
       </p>
     </div>
   );
